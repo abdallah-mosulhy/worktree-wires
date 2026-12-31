@@ -1,0 +1,1016 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Pair frontend and backend Git worktrees. Detect stale local API URLs, export per-checkout env values and preview branch swaps offline.">
+<title>Worktree Wires · Cross-repository local URLs</title>
+<style>:root {
+  --ink: #202924;
+  --muted: #546258;
+  --rule: #d4dcd6;
+  --pine: #165742;
+  font:
+    16px/1.5 "Segoe UI",
+    system-ui,
+    sans-serif;
+  color: var(--ink);
+  background: #f5f6f2;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body,
+p,
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+.frame {
+  width: min(1100px, 93%);
+  margin: auto;
+}
+.between,
+.buttons,
+header strong,
+.group,
+.tree,
+.choices,
+#controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.between {
+  justify-content: space-between;
+}
+header {
+  background: #16392f;
+  color: white;
+}
+header .frame {
+  min-height: 68px;
+}
+header strong {
+  font-size: 22px;
+  letter-spacing: -0.5px;
+}
+svg {
+  color: #c6ed84;
+}
+a {
+  color: var(--pine);
+}
+header a {
+  color: white;
+  font-weight: 600;
+  text-decoration: none;
+}
+header a:hover {
+  text-decoration: underline;
+}
+.hero {
+  margin: 28px 0 24px;
+}
+h1 {
+  font-size: clamp(26px, 3vw, 35px);
+  letter-spacing: -1px;
+  line-height: 1.25;
+}
+p,
+small {
+  color: var(--muted);
+}
+p {
+  font-size: 15px;
+  margin-top: 6px;
+}
+h2 {
+  font-size: 21px;
+  letter-spacing: -0.4px;
+}
+h3 {
+  font-size: 18px;
+}
+button,
+select,
+textarea {
+  border: 1px solid var(--rule);
+  background: white;
+  color: var(--ink);
+  border-radius: 8px;
+  font:
+    600 14px/1.5 "Segoe UI",
+    system-ui,
+    sans-serif;
+  padding: 8px 14px;
+}
+button,
+select,
+summary {
+  cursor: pointer;
+}
+button:hover:enabled {
+  border-color: var(--pine);
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+button.primary {
+  background: var(--pine);
+  color: white;
+  border-color: var(--pine);
+}
+button.primary:hover {
+  background: #0c4433;
+}
+.buttons {
+  gap: 8px;
+}
+:focus-visible {
+  outline: 3px solid #7152d2;
+  outline-offset: 3px;
+}
+.panel,
+details {
+  padding: 22px 26px;
+  border-radius: 14px;
+  background: white;
+  border: 1px solid var(--rule);
+  margin-bottom: 16px;
+}
+#groups {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  max-height: 400px;
+  overflow: auto;
+  padding: 4px;
+}
+.group {
+  flex-wrap: nowrap;
+  gap: 18px;
+}
+.group > b {
+  width: 15%;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+  font-size: 15px;
+}
+.choices {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  min-width: 0;
+  gap: 10px;
+}
+.tree {
+  background: #f5f8f5;
+  padding: 12px 14px;
+  gap: 10px;
+  font-weight: 400;
+  flex-wrap: nowrap;
+  overflow-wrap: anywhere;
+}
+.tree span {
+  color: var(--muted);
+  font-size: 13px;
+  border-right: 1px solid var(--rule);
+  padding-right: 12px;
+}
+.tree strong {
+  font-size: 16px;
+  font-weight: 650;
+  text-align: left;
+}
+.tree code {
+  margin-left: auto;
+  background: #e4ebe4;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.tree[aria-pressed="true"] {
+  background: #e0f3ea;
+  color: #154a37;
+  box-shadow: inset 0 0 0 1px var(--pine);
+  border-color: var(--pine);
+}
+.tree[aria-pressed="true"] code {
+  background: #195d45;
+  color: white;
+}
+.cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 14px 0;
+}
+label {
+  font-weight: 600;
+  font-size: 14px;
+}
+textarea,
+code,
+#changes td {
+  font:
+    14px/1.55 ui-monospace,
+    Consolas,
+    monospace;
+  overflow-wrap: anywhere;
+}
+textarea {
+  width: 100%;
+  display: block;
+  margin: 6px 0 1px;
+  padding: 12px;
+  resize: vertical;
+  min-height: 100px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+#planned {
+  background: #17382f;
+  color: #daf2c3;
+  border-color: #17382f;
+}
+.link {
+  padding: 4px 0;
+  background: none;
+  border: none;
+  color: var(--pine);
+}
+.link:hover {
+  text-decoration: underline;
+}
+.check .between {
+  gap: 5px;
+}
+.scroll {
+  overflow: auto;
+  max-height: 350px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+  table-layout: fixed;
+}
+th,
+td {
+  padding: 9px 13px;
+  border-bottom: 1px solid #e3e9e3;
+  overflow-wrap: anywhere;
+}
+th {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  background: #f3f5f1;
+  position: sticky;
+  top: 0;
+}
+#audit th:first-child {
+  width: 30%;
+}
+#audit th:last-child {
+  width: 20%;
+}
+.good,
+.bad,
+.neutral {
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 650;
+  display: inline-block;
+  background: #edf0ed;
+  color: #58675a;
+}
+.good {
+  background: #e0f5eb;
+  color: #145b42;
+}
+.bad,
+#error,
+#warning {
+  background: #ffead9;
+  color: #8b360d;
+}
+#hint {
+  margin-top: 13px;
+  overflow-wrap: anywhere;
+}
+#swap {
+  border-top: 1px solid var(--rule);
+  margin-top: 16px;
+  padding-top: 16px;
+}
+#controls {
+  margin-top: 10px;
+}
+#controls label {
+  min-width: 0;
+  max-width: 100%;
+}
+select {
+  display: block;
+  max-width: 100%;
+  margin-top: 4px;
+}
+#summary {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+#swap .buttons,
+#editor .buttons {
+  margin-top: 14px;
+}
+#warning,
+#error {
+  padding: 12px;
+  border-radius: 7px;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+#editor label {
+  display: block;
+  margin-top: 12px;
+}
+details {
+  margin-bottom: 40px;
+}
+details p {
+  margin-top: 12px;
+}
+summary {
+  font-weight: 650;
+}
+@media (max-width: 865px) {
+  .cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .choices {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 218px), 1fr));
+  }
+  .tree {
+    padding: 9px;
+    gap: 8px;
+  }
+  .tree span {
+    padding-right: 6px;
+  }
+  .tree strong {
+    font-size: 14px;
+  }
+  .group {
+    gap: 10px;
+  }
+  .panel,
+  details {
+    padding: 16px;
+  }
+  .hero {
+    margin: 22px 0;
+  }
+  .hero .buttons {
+    margin-top: 4px;
+  }
+}
+@media (max-width: 620px) {
+  header strong {
+    font-size: 18px;
+    gap: 8px;
+  }
+  header .frame {
+    min-height: 58px;
+  }
+  .group {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .group > b {
+    width: 100%;
+  }
+  .choices {
+    gap: 6px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #groups {
+    margin-top: 10px;
+  }
+  .panel,
+  details {
+    padding: 13px;
+  }
+  button {
+    padding: 7px 10px;
+  }
+  .buttons {
+    gap: 6px;
+  }
+  h2 {
+    font-size: 19px;
+  }
+  #audit,
+  #swap table {
+    min-width: 470px;
+  }
+  th,
+  td {
+    padding: 7px;
+  }
+  textarea {
+    font-size: 13px;
+    padding: 8px;
+  }
+  p {
+    font-size: 14px;
+  }
+  small {
+    font-size: 12px;
+  }
+  header a {
+    font-size: 14px;
+  }
+}
+</style>
+</head>
+<body>
+<header><div class="frame between"><strong><svg viewBox="0 0 38 30" width="38" height="30" aria-hidden="true"><path d="M5 6H11C19 6 19 24 27 24H33M5 24H11C19 24 19 6 27 6H33" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor"><circle cx="5" cy="6" r="4"/><circle cx="33" cy="6" r="4"/><circle cx="5" cy="24" r="4"/><circle cx="33" cy="24" r="4"/></g></svg>Worktree Wires</strong>
+<a href="https://github.com/abdallah-mosulhy/worktree-wires" rel="noreferrer">GitHub ↗</a></div></header>
+<main class="frame">
+<div class="hero between">
+<div><h1>Which backend is this checkout using?</h1>
+<p>Pair worktrees across repositories and check local URLs before running your app.</p></div>
+<div class="buttons"><button id="reset">Load example</button><button id="edit" class="primary">Edit plan</button></div>
+</div>
+<section id="editor" class="panel" hidden>
+<div class="between"><h2>Wiring plan</h2><button id="import">Open JSON</button><input hidden type="file" accept=".json" id="file"></div>
+<p>Declare the ports you already use. Each group picks one tree per service. Use unique tree IDs and loopback ports. No secrets or file paths. Applying this plan clears the comparison snippets.</p>
+<label>Plan JSON<textarea id="manifest" rows="14" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea></label>
+<div class="buttons"><button id="apply" class="primary">Apply plan</button><button id="cancel">Cancel</button></div>
+<p id="error" role="alert" hidden></p>
+</section>
+<section class="panel map">
+<div class="between"><h2>Worktree groups</h2><div class="buttons"><button id="plan-save">Save plan ↓</button><button id="relink">Preview swap ⇄</button></div></div>
+<p>Choose a checkout to inspect its connections. Ports come from the plan and are never probed.</p>
+<div id="groups"></div>
+<div id="swap" hidden>
+<h3>Swap checkouts between groups</h3>
+<div id="controls">
+<label>Service<select id="role"></select></label>
+<label>First group<select id="left"></select></label>
+<label>Second group<select id="right"></select></label>
+</div>
+<p id="summary" aria-live="polite"></p>
+<div class="scroll"><table><thead><tr><th>Checkout</th><th>Key</th><th>Before</th><th>After</th></tr></thead><tbody id="changes"></tbody></table></div>
+<div class="buttons"><button id="accept" class="primary">Apply to draft</button><button id="dismiss">Cancel swap</button></div>
+</div>
+</section>
+<section class="panel check">
+<div class="between"><h2 id="heading"></h2><span id="state" aria-live="polite"></span></div>
+<div class="cols"><div>
+<label>Current assignments<textarea id="observed" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Paste local URL and port lines only"></textarea></label>
+<div class="between"><small>Local URLs and ports only. Leave out secrets.</small><button id="clear" class="link">Clear</button></div>
+</div>
+<div><label>Planned assignments<textarea id="planned" rows="4" readonly spellcheck="false"></textarea></label>
+<div class="between"><button id="use" class="link">Try planned values</button><button id="env-save" class="link">Save snippet ↓</button></div>
+</div></div>
+<p id="warning" role="alert" hidden></p>
+<div class="scroll"><table id="audit"><thead><tr><th>Variable</th><th>Expected tree</th><th>Observed</th><th>Check</th></tr></thead><tbody id="checks"></tbody></table></div>
+<p id="hint"></p>
+</section>
+<details><summary>How do I use this in a real project?</summary>
+<p>Start with Edit plan. A tree can have a port number, or an object with port, host and tls. Supported hosts are localhost, 127.0.0.1 and [::1]. A rule such as <code>api.origin/v1</code> uses the API in the same group. Use <code>api.ws/events</code> for WebSockets or <code>web.port</code> for a port number.</p>
+<p>Select a tree and paste only the assignments you need to check. Keep one simple KEY=value per line. The checker compares exact strings and uses a declared host and explicit port to recognize other trees. It never evaluates variables or opens network connections.</p>
+<p>Save snippet creates a text download. Merge reviewed lines with your local configuration and restart affected dev processes yourself. Your repositories and running services stay untouched. A swap changes only the in-memory plan, preserving the comparison text for each checkout. Save plan exports the new plan without the comparison text.</p>
+<p>Loading a different plan clears the comparison text. For offline use, download the standalone file from the repository. See the <a href="https://github.com/abdallah-mosulhy/worktree-wires#command-line">command line guide</a> for scripted checks.</p>
+</details>
+</main>
+<script>/*
+MIT License
+
+Copyright (c) 2026 Abdallah Mosulhy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+*/
+(()=>{
+const demo=[{"services":{"web":{"trees":{"ui-main":5173,"ui-checkout":5174},"env":{"PORT":"web.port","VITE_API_URL":"api.origin/v1","VITE_EVENTS_URL":"api.ws/events"}},"api":{"trees":{"server-main":8080,"tax-214":8081},"env":{"PORT":"api.port","WEB_ORIGIN":"web.origin"}}},"groups":{"main":{"web":"ui-main","api":"server-main"},"checkout":{"web":"ui-checkout","api":"tax-214"}}},"PORT=5174\nVITE_API_URL=http://localhost:8080/v1\nVITE_EVENTS_URL=ws://localhost:8081/events\n"];
+/** Compile declared checkouts into loopback-only values. No I/O. */
+const ID = /^[a-z][a-z0-9-]{0,47}$/;
+const KEY = /^(?:[A-Z][A-Z0-9_]*_)?(?:URL|URI|ORIGIN|HOST|PORT|ENDPOINT|ADDRESS|PROXY|BASE)$/;
+const RULE = /^([a-z][a-z0-9-]{0,47})\.(origin|ws|port|host)(\/[A-Za-z0-9._/-]*)?$/;
+const own = (o, k) => Object.hasOwn(o, k);
+const LIMIT = 200000;
+function requireThat(condition, detail) {
+  if (!condition) throw new Error(detail);
+}
+function object(value, context, allowed) {
+  requireThat(
+    value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      (Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null),
+    context + " needs an object.",
+  );
+  if (allowed)
+    requireThat(
+      Object.keys(value).every((k) => allowed.includes(k)),
+      context + " contains an unknown field.",
+    );
+}
+function entries(value, context, limit, pattern = ID) {
+  object(value, context);
+  const list = Object.entries(value);
+  requireThat(
+    list.length > 0 && list.length <= limit,
+    context + " needs 1 to " + limit + " entries.",
+  );
+  for (const [key] of list)
+    requireThat(pattern.test(key) && key !== "constructor", context + " contains an invalid name.");
+  return list;
+}
+function parseManifest(input) {
+  requireThat(
+    typeof input === "string" && input.length <= LIMIT,
+    "Plan must be at most 200,000 characters.",
+  );
+  const text = input.replace(/^\uFEFF/, "");
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw Error("Invalid plan. Use strict JSON with double-quoted keys.");
+  }
+  // JSON.parse keeps the last duplicate key. Verify key uniqueness in the
+  // validated source as well, decoding escapes before comparing names.
+  const seen = [];
+  for (const m of text.matchAll(/"(?:\\.|[^"\\])*"\s*:?|[{}]/gu)) {
+    const token = m[0];
+    if (token === "{") seen.push(new Set());
+    else if (token === "}") seen.pop();
+    else if (token.endsWith(":")) {
+      const key = JSON.parse(token.slice(0, -1));
+      requireThat(!seen.at(-1).has(key), "Duplicate JSON key. Keep exactly one definition.");
+      seen.at(-1).add(key);
+    }
+  }
+  return data;
+}
+function endpoint(value) {
+  const config = typeof value === "number" ? { port: value } : value;
+  object(config, "Endpoint", ["port", "host", "tls"]);
+  const { port, host = "localhost", tls = false } = config;
+  requireThat(
+    Number.isInteger(port) && port >= 1 && port <= 65535,
+    "Use an integer port between 1 and 65535.",
+  );
+  requireThat(
+    ["localhost", "127.0.0.1", "[::1]"].includes(host),
+    "Use localhost, 127.0.0.1 or [::1].",
+  );
+  requireThat(typeof tls === "boolean", "tls must be a boolean.");
+  const address = host + ":" + port;
+  return {
+    host,
+    port,
+    tls,
+    origin: (tls ? "https://" : "http://") + address,
+    ws: (tls ? "wss://" : "ws://") + address,
+  };
+}
+function ruleFor(value, services, key) {
+  requireThat(typeof value === "string" && value.length <= 180, "Check the rule for " + key + ".");
+  const parts = RULE.exec(value);
+  requireThat(parts && own(services, parts[1]), "Unknown service or binding for " + key + ".");
+  const [, service, kind, path = ""] = parts;
+  requireThat(!path || ["ws", "origin"].includes(kind), "Paths need origin or ws.");
+  requireThat(
+    !path.includes("//") && !path.split("/").some((v) => v === "." || v === ".."),
+    "Use a literal path without empty or dot segments.",
+  );
+  return { key, service, kind, path };
+}
+function compile(manifest) {
+  object(manifest, "Plan", ["services", "groups"]);
+  const { services, groups } = manifest;
+  const types = entries(services, "services", 12);
+  const links = entries(groups, "groups", 100);
+  const trees = new Map(),
+    ports = new Map(),
+    rules = new Map();
+  for (const [name, service] of types) {
+    object(service, "Service " + name, ["trees", "env"]);
+    const settings = entries(service.env, name + ".env", 32, KEY);
+    rules.set(
+      name,
+      settings.map(([key, rule]) => ruleFor(rule, services, key)),
+    );
+    for (const [id, address] of entries(service.trees, name + ".trees", 100)) {
+      requireThat(!trees.has(id), "Tree " + id + " is listed twice.");
+      const ep = endpoint(address);
+      requireThat(
+        !ports.has(ep.port),
+        "Port " + ep.port + " is assigned to " + ports.get(ep.port) + " and " + id + ".",
+      );
+      ports.set(ep.port, id);
+      trees.set(id, { id, service: name, ...ep, groups: [], bindings: [] });
+    }
+  }
+  for (const [name, group] of links) {
+    object(
+      group,
+      "Group " + name,
+      types.map(([service]) => service),
+    );
+    for (const [role] of types) {
+      requireThat(
+        own(group, role) &&
+          typeof group[role] === "string" &&
+          trees.get(group[role])?.service === role,
+        "Group " + name + " needs one known " + role + " tree.",
+      );
+    }
+    for (const [role] of types) {
+      const tree = trees.get(group[role]);
+      const next = rules.get(role).map(({ key, service, kind, path }) => {
+        const target = trees.get(group[service]);
+        return { key, kind, target: target.id, value: String(target[kind]) + path };
+      });
+      if (tree.groups.length) {
+        const conflict = next.find((wire, i) => wire.value !== tree.bindings[i].value);
+        requireThat(
+          !conflict,
+          "Shared tree " +
+            tree.id +
+            " needs different " +
+            conflict?.key +
+            " values in " +
+            tree.groups[0] +
+            " and " +
+            name +
+            ". Give it separate checkouts or remove the conflicting rule.",
+        );
+        for (const [i, wire] of next.entries()) {
+          if (wire.kind === "host" && tree.bindings[i].target !== wire.target)
+            tree.bindings[i].target = null;
+        }
+      } else tree.bindings = next;
+      tree.groups.push(name);
+    }
+  }
+  for (const tree of trees.values())
+    requireThat(tree.groups.length > 0, "Unpaired tree " + tree.id + ". Include it in a group.");
+  return { version: 1, trees: [...trees.values()] };
+}
+
+function find(plan, id) {
+  const tree = plan.trees.find((t) => t.id === id);
+  requireThat(tree, "Select a tree from the plan.");
+  return tree;
+}
+function dotenv(plan, id) {
+  return (
+    find(plan, id)
+      .bindings.map((b) => b.key + "=" + b.value)
+      .join("\n") + "\n"
+  );
+}
+
+function parseLines(text, wanted) {
+  requireThat(
+    typeof text === "string" && text.length <= LIMIT && !text.includes("\0"),
+    "Use a small, text-only assignment snippet.",
+  );
+  const found = new Map();
+  for (const [i, raw] of text.split(/\r\n?|\n/).entries()) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const m = /^(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/.exec(line);
+    requireThat(m, "Expected one KEY=value per line. Check line " + (i + 1) + ".");
+    const [, key, v] = m;
+    const literal = /^(?:"([^"\\]*)"|'([^'\\]*)'|([^\s"'\\#\x60]*))\s*(?:#.*)?$/.exec(v);
+    requireThat(literal, "Use simple assignments only. Check line " + (i + 1) + ".");
+    if (!wanted.has(key)) continue;
+    const value = literal[1] ?? literal[2] ?? literal[3];
+    const status = value.includes("$") || value.includes("\x60") ? "dynamic" : "literal";
+    found.set(key, found.has(key) ? { status: "duplicate" } : { value, status });
+  }
+  return found;
+}
+function ownerOf(plan, binding, value) {
+  if (binding.kind === "host") return null;
+  if (binding.kind === "port") {
+    return plan.trees.find((t) => String(t.port) === value)?.id ?? null;
+  }
+  // Compare plain loopback authorities only. Never resolve hosts or fetch URLs.
+  const literal = /^(?:https?|wss?):\/\/(localhost|127\.0\.0\.1|\[::1\]):(\d{1,5})(?:[/?#]|$)/.exec(
+    value,
+  );
+  if (!literal) return null;
+  return plan.trees.find((t) => t.host === literal[1] && t.port === Number(literal[2]))?.id ?? null;
+}
+function audit(plan, id, text) {
+  const tree = find(plan, id);
+  const found = parseLines(text, new Set(tree.bindings.map((b) => b.key)));
+  const rows = tree.bindings.map((b) => {
+    const hit = found.get(b.key);
+    let status = "missing",
+      observed = null;
+    if (hit) {
+      status = hit.status;
+      if (status === "literal") {
+        if (hit.value === b.value) status = "ok";
+        else {
+          observed = ownerOf(plan, b, hit.value);
+          status = observed && observed !== b.target ? "other-tree" : "mismatch";
+        }
+      }
+    }
+    return { key: b.key, kind: b.kind, expected: b.value, target: b.target, status, observed };
+  });
+  return { tree: id, ok: rows.every((r) => r.status === "ok"), rows };
+}
+
+function diff(previous, next) {
+  const flatten = (plan) =>
+    new Map(
+      plan.trees.flatMap((t) =>
+        t.bindings.map((b) => [t.id + ":" + b.key, { tree: t.id, key: b.key, value: b.value }]),
+      ),
+    );
+  const a = flatten(previous),
+    b = flatten(next);
+  const ids = [...new Set([...a.keys(), ...b.keys()])].sort();
+  return ids.flatMap((id) => {
+    const before = a.get(id),
+      after = b.get(id);
+    if (before?.value === after?.value) return [];
+    const { tree, key } = before ?? after;
+    return [{ tree, key, before: before?.value ?? null, after: after?.value ?? null }];
+  });
+}
+
+function swap(manifest, service, left, right) {
+  compile(manifest);
+  requireThat(
+    left !== right &&
+      own(manifest.services, service) &&
+      own(manifest.groups, left) &&
+      own(manifest.groups, right),
+    "Select a service and two different groups.",
+  );
+  const result = structuredClone(manifest);
+  const a = result.groups[left],
+    b = result.groups[right];
+  requireThat(a[service] !== b[service], "Both groups already share this checkout.");
+  [a[service], b[service]] = [b[service], a[service]];
+  compile(result);
+  return result;
+}
+
+const $ = (id) => document.getElementById(id);
+const node = (tag, text, cls) => {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+};
+let manifest, plan, current, draft;
+const snippets = new Map();
+const statuses = {
+  ok: "Matches",
+  "other-tree": "Wrong tree",
+  mismatch: "Value differs",
+  missing: "Missing",
+  duplicate: "Duplicate",
+  dynamic: "Dynamic",
+};
+const pretty = (value) => JSON.stringify(value, null, 2) + "\n";
+function save(name, text) {
+  const a = node("a", "");
+  a.download = name;
+  a.href = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+function checkNow() {
+  const text = $("observed").value;
+  snippets.set(current, text);
+  $("warning").hidden = true;
+  $("checks").replaceChildren();
+  $("hint").textContent = "";
+  let result;
+  try {
+    result = audit(plan, current, text);
+  } catch (e) {
+    $("warning").textContent = e.message;
+    $("warning").hidden = false;
+    $("state").className = "bad";
+    $("state").textContent = "Check input";
+    return;
+  }
+  const bad = result.rows.filter((r) => r.status !== "ok");
+  const empty = !text.trim();
+  $("state").className = empty ? "neutral" : result.ok ? "good" : "bad";
+  $("state").textContent = empty
+    ? "Plan only"
+    : result.ok
+      ? "All values match"
+      : "Review " + bad.length + " of " + result.rows.length;
+  for (const r of result.rows) {
+    const row = $("checks").insertRow();
+    row.insertCell().append(node("code", r.key));
+    row.insertCell().textContent = r.target ?? "Shared host";
+    row.insertCell().textContent =
+      r.status === "ok" ? (r.kind === "host" ? "Host only" : r.target) : (r.observed ?? "—");
+    row
+      .insertCell()
+      .append(
+        node(
+          "span",
+          empty ? "Unchecked" : statuses[r.status],
+          empty ? "neutral" : r.status === "ok" ? "good" : "bad",
+        ),
+      );
+  }
+  const stale = bad.find((r) => r.status === "other-tree");
+  $("hint").textContent = empty
+    ? "Paste a snippet to check this tree."
+    : stale
+      ? stale.key + " points to " + stale.observed + ". The planned target is " + stale.target + "."
+      : bad.length
+        ? "Compare the flagged lines with your plan. Dynamic values cannot be resolved here."
+        : "The declared values agree. Runtime settings and port availability are outside this check.";
+}
+function selectTree(id) {
+  current = id;
+  for (const btn of $("groups").querySelectorAll("button"))
+    btn.setAttribute("aria-pressed", String(btn.dataset.id === id));
+  $("heading").textContent = "Check · " + id;
+  $("planned").value = dotenv(plan, id);
+  $("observed").value = snippets.get(id) ?? "";
+  checkNow();
+}
+function renderMap() {
+  const area = $("groups");
+  area.replaceChildren();
+  const byId = new Map(plan.trees.map((t) => [t.id, t]));
+  for (const [group, choice] of Object.entries(manifest.groups)) {
+    const row = node("div", "", "group");
+    row.append(node("b", group));
+    const choices = node("div", "", "choices");
+    for (const service of Object.keys(manifest.services)) {
+      const tree = byId.get(choice[service]);
+      const btn = node("button", "", "tree");
+      btn.dataset.id = tree.id;
+      btn.append(node("span", service), node("strong", tree.id), node("code", ":" + tree.port));
+      btn.addEventListener("click", () => selectTree(tree.id));
+      choices.append(btn);
+    }
+    row.append(choices);
+    area.append(row);
+  }
+  $("relink").disabled = Object.keys(manifest.groups).length < 2;
+  $("swap").hidden = true;
+  selectTree(current);
+}
+function setPlan(input, sample = false) {
+  const next = compile(input);
+  manifest = input;
+  plan = next;
+  snippets.clear();
+  current = sample ? "ui-checkout" : plan.trees[0].id;
+  if (sample) snippets.set(current, demo[1]);
+  $("editor").hidden = true;
+  renderMap();
+}
+function preview() {
+  draft = null;
+  $("changes").replaceChildren();
+  $("accept").disabled = true;
+  try {
+    const next = swap(manifest, $("role").value, $("left").value, $("right").value);
+    const changes = diff(plan, compile(next));
+    for (const x of changes) {
+      const row = $("changes").insertRow();
+      for (const v of [x.tree, x.key, x.before, x.after]) row.insertCell().textContent = v ?? "—";
+    }
+    draft = next;
+    const count = new Set(changes.map((x) => x.tree)).size;
+    $("summary").textContent =
+      changes.length +
+      " assignment changes across " +
+      count +
+      " checkouts. Existing snippets stay with their checkout.";
+    $("accept").disabled = false;
+  } catch (e) {
+    $("summary").textContent = e.message;
+  }
+}
+function options(id, values, index) {
+  const sel = $(id);
+  sel.replaceChildren(...values.map((v) => new Option(v, v)));
+  sel.selectedIndex = index;
+}
+$("relink").onclick = () => {
+  $("swap").hidden = false;
+  options(
+    "role",
+    Object.keys(manifest.services),
+    Object.hasOwn(manifest.services, "api") ? Object.keys(manifest.services).indexOf("api") : 0,
+  );
+  options("left", Object.keys(manifest.groups), 0);
+  options("right", Object.keys(manifest.groups), 1);
+  preview();
+};
+for (const k of ["role", "left", "right"]) $(k).onchange = preview;
+$("accept").onclick = () => {
+  if (!draft) return;
+  manifest = draft;
+  plan = compile(manifest);
+  draft = null;
+  renderMap();
+};
+$("dismiss").onclick = () => {
+  $("swap").hidden = true;
+  draft = null;
+};
+$("observed").oninput = checkNow;
+$("use").onclick = () => {
+  $("observed").value = $("planned").value;
+  checkNow();
+};
+$("clear").onclick = () => {
+  $("observed").value = "";
+  checkNow();
+};
+$("env-save").onclick = () => save(current + ".env.txt", dotenv(plan, current));
+$("plan-save").onclick = () => save("wires.json", pretty(manifest));
+$("edit").onclick = () => {
+  $("editor").hidden = false;
+  $("swap").hidden = true;
+  $("manifest").value = pretty(manifest);
+  $("error").hidden = true;
+  $("manifest").focus();
+};
+$("cancel").onclick = () => {
+  $("editor").hidden = true;
+};
+function showError(message) {
+  $("error").textContent = message;
+  $("error").hidden = false;
+}
+$("apply").onclick = () => {
+  try {
+    setPlan(parseManifest($("manifest").value));
+  } catch (e) {
+    showError(e.message);
+  }
+};
+$("reset").onclick = () => setPlan(demo[0], true);
+$("import").onclick = () => $("file").click();
+$("file").onchange = async (event) => {
+  const f = event.target.files[0];
+  if (!f) return;
+  event.target.value = "";
+  try {
+    if (f.size > 800000) throw Error();
+    const value = await f.text();
+    parseManifest(value);
+    $("manifest").value = value;
+    $("error").hidden = true;
+  } catch {
+    showError("Choose a valid JSON plan up to 200,000 characters.");
+  }
+};
+setPlan(demo[0], true);
+
+})();</script>
+</body></html>

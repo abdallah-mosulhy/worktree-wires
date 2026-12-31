@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Pair frontend and backend Git worktrees. Detect stale local API URLs, export per-checkout env values and preview branch swaps offline.">
+<title>Worktree Wires · Cross-repository local URLs</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header><div class="frame between"><strong><svg viewBox="0 0 38 30" width="38" height="30" aria-hidden="true"><path d="M5 6H11C19 6 19 24 27 24H33M5 24H11C19 24 19 6 27 6H33" fill="none" stroke="currentColor" stroke-width="3"/><g fill="currentColor"><circle cx="5" cy="6" r="4"/><circle cx="33" cy="6" r="4"/><circle cx="5" cy="24" r="4"/><circle cx="33" cy="24" r="4"/></g></svg>Worktree Wires</strong>
+<a href="https://github.com/abdallah-mosulhy/worktree-wires" rel="noreferrer">GitHub ↗</a></div></header>
+<main class="frame">
+<div class="hero between">
+<div><h1>Which backend is this checkout using?</h1>
+<p>Pair worktrees across repositories and check local URLs before running your app.</p></div>
+<div class="buttons"><button id="reset">Load example</button><button id="edit" class="primary">Edit plan</button></div>
+</div>
+<section id="editor" class="panel" hidden>
+<div class="between"><h2>Wiring plan</h2><button id="import">Open JSON</button><input hidden type="file" accept=".json" id="file"></div>
+<p>Declare the ports you already use. Each group picks one tree per service. Use unique tree IDs and loopback ports. No secrets or file paths. Applying this plan clears the comparison snippets.</p>
+<label>Plan JSON<textarea id="manifest" rows="14" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea></label>
+<div class="buttons"><button id="apply" class="primary">Apply plan</button><button id="cancel">Cancel</button></div>
+<p id="error" role="alert" hidden></p>
+</section>
+<section class="panel map">
+<div class="between"><h2>Worktree groups</h2><div class="buttons"><button id="plan-save">Save plan ↓</button><button id="relink">Preview swap ⇄</button></div></div>
+<p>Choose a checkout to inspect its connections. Ports come from the plan and are never probed.</p>
+<div id="groups"></div>
+<div id="swap" hidden>
+<h3>Swap checkouts between groups</h3>
+<div id="controls">
+<label>Service<select id="role"></select></label>
+<label>First group<select id="left"></select></label>
+<label>Second group<select id="right"></select></label>
+</div>
+<p id="summary" aria-live="polite"></p>
+<div class="scroll"><table><thead><tr><th>Checkout</th><th>Key</th><th>Before</th><th>After</th></tr></thead><tbody id="changes"></tbody></table></div>
+<div class="buttons"><button id="accept" class="primary">Apply to draft</button><button id="dismiss">Cancel swap</button></div>
+</div>
+</section>
+<section class="panel check">
+<div class="between"><h2 id="heading"></h2><span id="state" aria-live="polite"></span></div>
+<div class="cols"><div>
+<label>Current assignments<textarea id="observed" rows="4" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="Paste local URL and port lines only"></textarea></label>
+<div class="between"><small>Local URLs and ports only. Leave out secrets.</small><button id="clear" class="link">Clear</button></div>
+</div>
+<div><label>Planned assignments<textarea id="planned" rows="4" readonly spellcheck="false"></textarea></label>
+<div class="between"><button id="use" class="link">Try planned values</button><button id="env-save" class="link">Save snippet ↓</button></div>
+</div></div>
+<p id="warning" role="alert" hidden></p>
+<div class="scroll"><table id="audit"><thead><tr><th>Variable</th><th>Expected tree</th><th>Observed</th><th>Check</th></tr></thead><tbody id="checks"></tbody></table></div>
+<p id="hint"></p>
+</section>
+<details><summary>How do I use this in a real project?</summary>
+<p>Start with Edit plan. A tree can have a port number, or an object with port, host and tls. Supported hosts are localhost, 127.0.0.1 and [::1]. A rule such as <code>api.origin/v1</code> uses the API in the same group. Use <code>api.ws/events</code> for WebSockets or <code>web.port</code> for a port number.</p>
+<p>Select a tree and paste only the assignments you need to check. Keep one simple KEY=value per line. The checker compares exact strings and uses a declared host and explicit port to recognize other trees. It never evaluates variables or opens network connections.</p>
+<p>Save snippet creates a text download. Merge reviewed lines with your local configuration and restart affected dev processes yourself. Your repositories and running services stay untouched. A swap changes only the in-memory plan, preserving the comparison text for each checkout. Save plan exports the new plan without the comparison text.</p>
+<p>Loading a different plan clears the comparison text. For offline use, download the standalone file from the repository. See the <a href="https://github.com/abdallah-mosulhy/worktree-wires#command-line">command line guide</a> for scripted checks.</p>
+</details>
+</main>
+<script>/*LOGIC*/</script>
+</body></html>

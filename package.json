@@ -1,0 +1,37 @@
+{
+  "name": "worktree-wires",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Plan and audit loopback URLs across Git worktrees in different repositories.",
+  "license": "MIT",
+  "repository": "github:abdallah-mosulhy/worktree-wires",
+  "homepage": "https://abdallah-mosulhy.github.io/worktree-wires/",
+  "exports": "./engine.mjs",
+  "bin": {
+    "worktree-wires": "./cli.mjs"
+  },
+  "files": [
+    "engine.mjs",
+    "cli.mjs",
+    "example.json",
+    "stale.txt",
+    "index.html",
+    "README.ar.md",
+    "preview.png"
+  ],
+  "scripts": {
+    "test": "node --test engine.test.mjs",
+    "build": "node bundle.mjs"
+  },
+  "engines": {
+    "node": ">=20.6"
+  },
+  "keywords": [
+    "git",
+    "worktree",
+    "monorepo",
+    "localhost",
+    "dotenv",
+    "developer-tools"
+  ]
+}
