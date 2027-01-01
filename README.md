@@ -1,8 +1,10 @@
-# Worktree Wires
+# Worktree Wires · Git worktree API and WebSocket checks
 
 **Find the checkout behind a stale local URL.** Pair frontend and backend Git worktrees from separate repositories. Check the API URL, WebSocket URL and return origin together, then preview every assignment that would change if you swapped two backends.
 
-[Try the interactive example](https://abdallah-mosulhy.github.io/worktree-wires/) · [Single offline HTML file](https://github.com/abdallah-mosulhy/worktree-wires/releases/download/v1.0.0/worktree-wires.html) · [Node CLI and library](https://github.com/abdallah-mosulhy/worktree-wires/releases/download/v1.0.0/worktree-wires-1.0.0.tgz) · [العربية](README.ar.md)
+[Try the interactive example](https://abdallah-mosulhy.github.io/worktree-wires/) · [Single offline HTML file](https://github.com/abdallah-mosulhy/worktree-wires/releases/download/v1.0.0/worktree-wires.html) · [Node CLI and library](https://github.com/abdallah-mosulhy/worktree-wires/releases/download/v1.0.0/worktree-wires-1.0.0.tgz) · [العربية](README.ar.md) · [More examples](https://abdallah-mosulhy.github.io/kitfold-html/examples.html)
+
+[![Web port 5174 → Check target 8080 → Expected 8081](walkthrough.gif)](https://abdallah-mosulhy.github.io/worktree-wires/)
 
 | Group | Web checkout | API checkout |
 | --- | --- | --- |
@@ -161,3 +163,8 @@ node bundle.mjs
 The tests include all six three-backend pairings, conflicting shared checkouts and Node's built-in env-file loader. Optional `node interop.mjs` checks generated fixture files with Vite and dotenv installed in a clean checkout. Optional `node browser.cjs` uses Playwright with Chromium, Firefox and WebKit. It verifies interactive swaps, download and reimport, small screens and no HTTP requests. The generated `index.html` contains the same engine as the CLI.
 
 [MIT license](LICENSE)
+
+## Related tools
+
+- [Branch Bind](https://github.com/abdallah-mosulhy/branch-bind) — Catch Python arguments that change meaning after a clean merge.
+- [Delegate Latch](https://github.com/abdallah-mosulhy/delegate-latch) — Give one agent the task. See when another needs to review it again.
